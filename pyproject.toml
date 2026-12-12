@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "slide-release-ledger"
+version = "0.1.0"
+description = "Offline text evidence for hidden slides, omissions and speaker notes in a PDF export"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = ["python-pptx>=1.0.2,<2", "pypdf>=6,<7"]
+
+[project.optional-dependencies]
+test = ["pytest>=8,<10", "reportlab>=4,<5"]
+
+[project.scripts]
+slide-release-ledger = "slide_release_ledger.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "."]
+testpaths = ["tests"]
