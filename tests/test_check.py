@@ -165,6 +165,29 @@ def test_shared_note_reports_candidates_and_offset(tmp_path):
     assert hit["annotation"] is None
 
 
+def test_print_scope_in_help(capsys):
+    with pytest.raises(SystemExit) as result:
+        main(["--help"])
+    assert result.value.code == 0
+    help_text = " ".join(capsys.readouterr().out.split())
+    assert "Before printing, check page order and layout" in help_text
+
+
+@pytest.mark.parametrize("reversed_pages", [False, True])
+def test_clean_print_guidance(tmp_path, capsys, reversed_pages):
+    deck = deck_at(tmp_path, A, (B, "0", ""), C)
+    pdf = pdf_at(tmp_path, *([C, A] if reversed_pages else [A, C]))
+    args = [str(deck), str(pdf)]
+    assert main(args) == 0
+    text = capsys.readouterr().out
+    assert "Before printing, check page order and layout" in text
+    assert ("Order differs" in text) == reversed_pages
+    if reversed_pages:
+        assert "p.1 matches slide 3 and p.2 matches slide 1" in text
+    assert main([*args, "--json"]) == 0
+    assert json.loads(capsys.readouterr().out) == audit(deck, pdf)
+
+
 def test_text_report(tmp_path, capsys):
     make_demo(tmp_path)
     assert main([str(tmp_path / "deck.pptx"), str(tmp_path / "issues.pdf")]) == 1
@@ -254,3 +277,68 @@ def test_extra_notes_shapes(tmp_path, extra):
     else:
         assert report["status"] == "uncertain"
         assert {"kind": "unsupported_note_shape", "slide": 1} in report["uncertainties"]
+
+
+@pytest.mark.parametrize("marker", ["\x00", "\ufffd"])
+def test_unreadable_characters_cannot_create_a_clean_match(tmp_path, marker):
+    deck = deck_at(tmp_path, A)
+    path = pdf_at(tmp_path, A[:5] + marker + A[5:], chinese=True)
+    report = audit(deck, path)
+    assert report["status"] == "uncertain"
+    assert {"kind": "pdf_encoding", "page": 1} in report["uncertainties"]
+    assert not report["findings"]
+    assert report["slides"][0]["state"] == "uncertain"
+
+
+@pytest.mark.parametrize("marker", ["\x00", "\ufffd"])
+def test_unreadable_annotation_preserves_other_note_evidence(tmp_path, marker):
+    deck = deck_at(tmp_path, (A, "1", NOTE))
+    path = tmp_path / "comments.pdf"
+    pdf = Canvas(str(path))
+    pdf.drawString(36, 100, A)
+    pdf.textAnnotation("课" + marker + "程", Rect=(50, 50, 80, 80))
+    pdf.textAnnotation(NOTE, Rect=(90, 50, 120, 80))
+    pdf.showPage()
+    pdf.save()
+    report = audit(deck, path)
+    assert report["status"] == "uncertain"
+    assert {"kind": "annotation_encoding", "page": 1} in report["uncertainties"]
+    assert [hit["annotation"] for hit in report["findings"]] == [2]
+    assert "private" not in json.dumps(report).lower()
+
+
+def test_each_annotation_reports_its_first_note_hit(tmp_path):
+    deck = deck_at(tmp_path, (A, "1", NOTE))
+    path = tmp_path / "comments.pdf"
+    pdf = Canvas(str(path))
+    pdf.drawString(36, 100, A)
+    for text in (NOTE + NOTE, "Unrelated", "FYI: " + NOTE):
+        pdf.textAnnotation(text, Rect=(50, 50, 80, 80))
+    pdf.showPage()
+    pdf.save()
+
+    report = audit(deck, path)
+    assert report["status"] == "findings"
+    assert [(hit["annotation"], hit["start"]) for hit in report["findings"]] == [(1, 1), (3, 4)]
+    assert "private" not in json.dumps(report).lower()
+
+
+def test_broken_annotation_preserves_later_note_hit(tmp_path):
+    from pypdf.generic import NullObject
+
+    deck = deck_at(tmp_path, (A, "1", NOTE))
+    path = tmp_path / "comments.pdf"
+    pdf = Canvas(str(path))
+    pdf.drawString(36, 100, A)
+    pdf.textAnnotation(NOTE, Rect=(50, 50, 80, 80))
+    pdf.showPage()
+    pdf.save()
+    writer = PdfWriter(clone_from=str(path))
+    writer.pages[0].annotations.insert(0, NullObject())
+    damaged = tmp_path / "damaged.pdf"
+    writer.write(str(damaged))
+
+    report = audit(deck, damaged)
+    assert report["status"] == "uncertain"
+    assert {"kind": "annotation_error", "page": 1} in report["uncertainties"]
+    assert [(hit["kind"], hit["annotation"]) for hit in report["findings"]] == [("note_match", 2)]

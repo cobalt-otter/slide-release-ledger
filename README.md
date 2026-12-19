@@ -66,9 +66,13 @@ slide-release-ledger demo/deck.pptx demo/issues.pdf --json
 | 1 | `findings` | Inspect the listed slides and pages. 请复核列出的页码与证据。 |
 | 2 | `uncertain` | Evidence is incomplete. Other findings remain in the report. 证据不足，仍会列出能确认的线索。参数用法错误也返回 2。 |
 
-**Scope.** The check expects one full slide per page and searchable text. Duplicate or image-only pages, short text, ambiguous matches, unreadable inputs and unsupported notes need review. No OCR, visual comparison, page-order validation or automatic redaction is performed. A clean result cannot establish that a file is safe to distribute.
+**Before printing, check page order and layout in the final PDF.** A reordered PDF can still return `CLEAN`. When that happens, the text report points to the first pair of consecutive pages whose slide numbers go backwards. Skipping a hidden slide is fine. The reminder does not change the exit code or the JSON report.
 
-**适用范围。** 只核对每页一张幻灯片、文字可提取的 PDF。正文至少需要 10 个规范化字符，备注需要至少 16 个仅在备注中出现的连续字符。重复、无文字、文字太短、解析失败或无法唯一匹配时，请人工复核。工具不做 OCR、版面和顺序比对，也不删除信息。`clean` 无法保证文件可以安全外发。[判定细节与局限](docs/evidence.md)
+**打印前请核对最终 PDF 的页序和版面。** 即使页序改变，文字检查也可能返回 `CLEAN`。此时终端会指出第一处幻灯片编号倒退的相邻页。例如第 1 页对应第 3 张、第 2 页对应第 1 张。跳过隐藏页属于正常情况。页序提示不改变退出码或 JSON 报告。
+
+**Scope.** The check expects one full slide per page and searchable text. Duplicate or image-only pages, short text, ambiguous matches, unreadable inputs and unsupported notes need review. No OCR, visual comparison or automatic redaction is performed. A clean result cannot establish that a file is safe to distribute.
+
+**适用范围。** 只核对每页一张幻灯片、文字可提取的 PDF。正文至少需要 10 个规范化字符，备注需要至少 16 个仅在备注中出现的连续字符。重复、无文字、文字太短、解析失败或无法唯一匹配时，请人工复核。工具不做 OCR 或版面对比，也不删除信息。`clean` 无法保证文件可以安全外发。[判定细节与局限](docs/evidence.md)
 
 ## Tests / 测试
 

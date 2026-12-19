@@ -137,7 +137,7 @@ def read_pages(path, problems):
                 continue
             try:
                 raw = page.extract_text()
-                if "\ufffd" in raw:
+                if "\ufffd" in raw or "\x00" in raw:
                     problems.append(dict(kind="pdf_encoding", page=number))
                     raw = ""
             except Exception:
@@ -145,16 +145,21 @@ def read_pages(path, problems):
                 raw = ""
             annotations = []
             try:
-                for index, ref in enumerate(page.annotations or (), 1):
+                refs = tuple(page.annotations or ())
+            except Exception:
+                problems.append(dict(kind="annotation_error", page=number))
+                refs = ()
+            for index, ref in enumerate(refs, 1):
+                try:
                     value = ref.get_object().get("/Contents")
                     if value is not None:
                         value = value.get_object()
-                        if isinstance(value, str) and "\ufffd" not in value:
+                        if isinstance(value, str) and "\ufffd" not in value and "\x00" not in value:
                             annotations.append((index, normalize(value)))
                         else:
                             problems.append(dict(kind="annotation_encoding", page=number))
-            except Exception:
-                problems.append(dict(kind="annotation_error", page=number))
+                except Exception:
+                    problems.append(dict(kind="annotation_error", page=number))
             pages.append(Page(normalize(raw), tuple(annotations)))
     if not pages:
         problems.append(dict(kind="empty_pdf"))
@@ -179,8 +184,8 @@ def check_notes(slides, pages, findings, problems):
             sources[part].append(number)
     for number, page in enumerate(pages, 1):
         for channel, texts in [("body", [(None, page.body)]), ("annotation", page.annotations)]:
-            reported = set()
             for index, text in texts:
+                reported = set()
                 for offset, part in enumerate(windows(text), 1):
                     matches = sources.get(part)
                     if matches and not reported.issuperset(matches):

@@ -1,8 +1,12 @@
 import argparse
 import json
+from itertools import pairwise
 from pathlib import Path
 
 from .check import audit
+
+PRINT_CHECK = ("CLEAN covers text checks only. "
+               "Before printing, check page order and layout in the final PDF.")
 
 
 def numbers(values):
@@ -12,6 +16,14 @@ def numbers(values):
 def render(report):
     yield (f"{report['status'].upper()}   {len(report['slides'])} slides, "
            f"{len(report['pages'])} PDF pages, {len(report['findings'])} findings")
+    if report["status"] == "clean":
+        yield PRINT_CHECK
+        for left, right in pairwise(report["pages"]):
+            if left["slides"][0] > right["slides"][0]:
+                yield (f"Order differs from the deck. PDF p.{left['page']} matches slide "
+                       f"{left['slides'][0]} and p.{right['page']} matches slide "
+                       f"{right['slides'][0]}.")
+                break
     for item in report["findings"]:
         kind, slide, page = item["kind"], item["slide"], item["page"]
         if kind == "hidden_included":
@@ -40,7 +52,10 @@ def render(report):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Audit a single-slide-per-page PDF against its PPTX.")
+    parser = argparse.ArgumentParser(
+        description="Audit a single-slide-per-page PDF against its PPTX.",
+        epilog=PRINT_CHECK,
+    )
     parser.add_argument("deck", type=Path, metavar="DECK.pptx")
     parser.add_argument("pdf", type=Path, metavar="EXPORT.pdf")
     parser.add_argument("--json", action="store_true", help="print a versioned JSON report")
