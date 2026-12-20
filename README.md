@@ -2,7 +2,7 @@
 
 Check one PPTX against **the PDF you are about to send**. A two-page PDF can have the expected page count and still contain the wrong second slide. This offline command maps pages to slides and looks for speaker-note text in the PDF body and annotations.
 
-[中文快速开始](#中文快速开始) · [How matching works](docs/evidence.md) · [Alternatives reviewed](docs/alternatives.md) · [MIT](LICENSE)
+[中文快速开始](#中文快速开始) · [How matching works](docs/evidence.md) · [Alternatives reviewed](docs/alternatives.md) · [MITNC-1.0](LICENSE)
 
 ## Quick start
 
@@ -79,3 +79,5 @@ slide-release-ledger demo/deck.pptx demo/issues.pdf --json
 After the quick start, run `python -m pytest -q`. For a runtime-only install, use `python -m pip install .`. The demo and tests use the optional `test` dependencies.
 
 完成快速开始后，运行 `python -m pytest -q`。只想核对已有文件可用 `python -m pip install .`。生成样例和测试需要安装 `test` 依赖。具体实测环境见[验证记录](docs/verification.md)。
+
+本分支中本项目有权授权的原创材料使用 [MITNC-1.0](LICENSE)。已发布的旧版、第三方组件和单独标注许可的快照，均保留各自的原许可。

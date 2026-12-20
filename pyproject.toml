@@ -7,7 +7,7 @@ name = "slide-release-ledger"
 version = "0.1.0"
 description = "Offline text evidence for hidden slides, omissions and speaker notes in a PDF export"
 readme = "README.md"
-license = "MIT"
+license = "LicenseRef-MITNC-1.0"
 requires-python = ">=3.10"
 dependencies = ["python-pptx>=1.0.2,<2", "pypdf>=6,<7"]
 
