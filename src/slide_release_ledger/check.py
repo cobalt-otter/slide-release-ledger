@@ -1,6 +1,7 @@
 """Compare extracted text without exposing source strings in the report."""
 
 import hashlib
+from itertools import pairwise
 import logging
 import posixpath
 import unicodedata
@@ -256,6 +257,28 @@ def compare(slides, pages, report):
         report["slides"].append(dict(slide=number, hidden=slide.hidden, state=state,
                                      pages=hits, **evidence(slide.body)))
 
+    sequence = [resolved[p] for p in sorted(resolved)]
+    checked = bool(pages) and len(resolved) == len(pages) and not problems
+    inversions = []
+    truncated = False
+    if checked:
+        for i in range(len(sequence)):
+            for j in range(i + 1, len(sequence)):
+                if sequence[i] > sequence[j]:
+                    if len(inversions) >= 100:
+                        truncated = True
+                        break
+                    inversions.append([i + 1, j + 1])
+            if truncated:
+                break
+        report["page_order"] = {
+            "checked": True,
+            "monotonic": all(a < b for a, b in pairwise(sequence)),
+            "sequence": sequence,
+            "inversions": inversions,
+            "inversions_truncated": truncated,
+        }
+
 
 class PDFWarnings(logging.Handler):
     """Record warnings without echoing PDF content or paths to stderr."""
@@ -265,7 +288,9 @@ class PDFWarnings(logging.Handler):
 
 
 def audit(deck: Path, pdf: Path) -> dict:
-    report = dict(schema_version=1, slides=[], pages=[], findings=[], uncertainties=[])
+    report = dict(schema_version=1, slides=[], pages=[], findings=[], uncertainties=[],
+                  page_order={"checked": False, "monotonic": None, "sequence": [],
+                              "inversions": [], "inversions_truncated": False})
     problems = report["uncertainties"]
     try:
         slides = read_slides(deck, problems)

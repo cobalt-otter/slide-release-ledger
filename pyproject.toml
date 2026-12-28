@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "slide-release-ledger"
-version = "0.1.0"
+version = "0.2.0"
 description = "Offline text evidence for hidden slides, omissions and speaker notes in a PDF export"
 readme = "README.md"
 license = "LicenseRef-MITNC-1.0"
