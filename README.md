@@ -81,3 +81,8 @@ After the quick start, run `python -m pytest -q`. For a runtime-only install, us
 完成快速开始后，运行 `python -m pytest -q`。只想核对已有文件可用 `python -m pip install .`。生成样例和测试需要安装 `test` 依赖。具体实测环境见[验证记录](docs/verification.md)。
 
 本分支中本项目有权授权的原创材料使用 [MITNC-1.0](LICENSE)。已发布的旧版、第三方组件和单独标注许可的快照，均保留各自的原许可。
+
+
+## 0.2.0 additions
+
+JSON reports now include `page_order` (`checked`, `monotonic`, `sequence` of matched slide numbers in PDF page order, bounded `inversions` pairs of 1-based PDF page indices, and `inversions_truncated`) without changing `status` or exit codes. Reordered clean pages still exit `0`; inspect `page_order.monotonic` if page order matters downstream. Pass `--out NEW.json` to also save the JSON report exclusively (never overwriting an existing file); write failures exit `2` with empty stdout.
